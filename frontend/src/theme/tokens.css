@@ -1,0 +1,93 @@
+/**
+ * Token tema ModelBench (light/dark eksplisit).
+ *
+ * Warna kategorikal untuk chart divalidasi terpisah dengan validator `dataviz`
+ * saat visualisasi diimplementasikan (tahap 7). Status selalu memakai
+ * ikon + label, bukan warna saja.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Netral */
+  --mb-bg: #f7f7f8;
+  --mb-surface: #ffffff;
+  --mb-surface-2: #f0f0f2;
+  --mb-border: #d9d9de;
+  --mb-text: #1b1b1f;
+  --mb-text-muted: #5c5c66;
+
+  /* Aksen */
+  --mb-accent: #3b5bdb;
+  --mb-accent-contrast: #ffffff;
+
+  /* Status (selalu disertai ikon + label) */
+  --mb-ok: #2f9e44;
+  --mb-warn: #e8590c;
+  --mb-error: #c92a2a;
+
+  /* Tipografi & ruang */
+  --mb-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mb-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mb-radius: 8px;
+  --mb-space-1: 4px;
+  --mb-space-2: 8px;
+  --mb-space-3: 16px;
+  --mb-space-4: 24px;
+  --mb-space-5: 32px;
+
+  /* Angka tabular untuk tabel hasil */
+  --mb-num: "tnum" 1, "lnum" 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mb-bg: #14151a;
+    --mb-surface: #1c1d24;
+    --mb-surface-2: #24252e;
+    --mb-border: #35363f;
+    --mb-text: #eceef2;
+    --mb-text-muted: #a2a4b0;
+
+    --mb-accent: #7b93f5;
+    --mb-accent-contrast: #101218;
+
+    --mb-ok: #69db7c;
+    --mb-warn: #ffa94d;
+    --mb-error: #ff8787;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mb-bg: #14151a;
+  --mb-surface: #1c1d24;
+  --mb-surface-2: #24252e;
+  --mb-border: #35363f;
+  --mb-text: #eceef2;
+  --mb-text-muted: #a2a4b0;
+  --mb-accent: #7b93f5;
+  --mb-accent-contrast: #101218;
+  --mb-ok: #69db7c;
+  --mb-warn: #ffa94d;
+  --mb-error: #ff8787;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--mb-bg);
+  color: var(--mb-text);
+  font-family: var(--mb-font);
+}
+
+table {
+  font-variant-numeric: var(--mb-num);
+}
