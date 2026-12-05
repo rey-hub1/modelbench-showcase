@@ -1,123 +1,52 @@
 # ModelBench
 
-Aplikasi lokal untuk menguji kesehatan dan performa model AI yang diekspos oleh
-**9router** melalui endpoint [OI]-compatible di `http://127.0.0.1:20128/v1`.
+Dashboard lokal untuk memeriksa status router AI. ModelBench menghubungi router lewat API yang kompatibel dengan OpenAI. Konfigurasi bawaan mengarah ke 9router di `http://127.0.0.1:20128/v1`.
 
-ModelBench tidak menghubungi provider secara langsung dan **tidak** membaca
-database, JWT secret, CLI secret, atau katalog internal 9router. Semua interaksi
-dilakukan lewat HTTP [OI]-compatible yang sama seperti klien lain.
+[Coba demo dengan data contoh](https://reyno-project-demos.vercel.app/modelbench/)
 
-> Status: fondasi (root structure + shared contract). Belum ada benchmark nyata.
+## Status
 
-## Fitur yang direncanakan
+Dashboard sudah menampilkan apakah router bisa dihubungi dan berapa lama permintaan ke `/v1/models` berlangsung. Halaman model, formulir benchmark, histori, dan detail hasil masih berupa kerangka. Endpoint model dan benchmark mengembalikan HTTP 501.
 
-- Discovery model dari `GET /v1/models` (termasuk combo seperti `main1`).
-- Health check dan router ping 9router.
-- Benchmark adil: warmup, repetisi, concurrency, seed tetap, urutan diacak.
-- Metrik: router ping, response header latency, TTFT, total latency, throughput
-  token, usage, error, availability, success rate, dan histori.
-- Dashboard React dengan tema light/dark.
+## Jalankan secara lokal
 
-## Arsitektur
+Butuh Python 3.11+ dan Node.js 20+. Jalankan 9router di port 20128 jika ingin melihat status router terhubung.
 
-```text
-modelbench/
-  backend/            FastAPI + httpx.AsyncClient + Pydantic v2
-    app/
-      config.py       settings + validasi base URL (loopback-only default)
-      schemas.py      kontrak API (mirror dari frontend/src/api/types.ts)
-      router_client.py  discovery, health, streaming completion
-      runner.py       queue, concurrency, retry, warmup, cancellation, event bus
-      metrics.py      definisi + agregasi statistik
-      store.py        JSON/JSONL store, atomic write, recovery
-      security.py     redaksi secret, URL guard, path validation
-      routes/         health.py, models.py, runs.py (+ SSE)
-  frontend/           Vite + React + TypeScript + React Router + Recharts
-    src/
-      api/            client.ts, types.ts, sse.ts
-      pages/          Dashboard, NewRun, RunDetail, History, Models
-      components/     ModelPicker, RunForm, RunProgress, KpiRow, ...
-      theme/tokens.css
-      lib/            format.ts, palette.ts, filters.ts
-  data/               penyimpanan lokal (gitignored)
-  e2e/                Playwright
-```
+1. Salin `.env.example` ke `.env` di root repo. Isi `ROUTER_API_KEY` kalau router memerlukannya.
+2. Jalankan backend dari terminal pertama.
 
-Backend bind default hanya ke `127.0.0.1`; Vite mem-proxy `/api` ke FastAPI.
+   ```sh
+   cd backend
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   python -m uvicorn app.main:app --host 127.0.0.1 --port 8077
+   ```
 
-## Setup
+3. Jalankan frontend dari root repo di terminal kedua.
 
-### Prasyarat
+   ```sh
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-- Python 3.11+
-- Node.js 20+
-- 9router berjalan di `http://127.0.0.1:20128`
+Buka [localhost:5173](http://127.0.0.1:5173). Vite meneruskan permintaan `/api` ke FastAPI di port 8077. Pengguna macOS juga bisa menjalankan kedua proses dengan `./start.command` dari root repo ketika kedua port tersedia.
 
-### Konfigurasi
+## Struktur proyek
 
-```bash
-cp .env.example .env
-```
+- [Backend](backend/app) berisi health check, klien router, dan skema API. Pengaturan hanya mengizinkan alamat loopback secara bawaan. Simpan API key di `.env` agar tetap berada di backend.
+- [Frontend](frontend/src) berisi dashboard React dan halaman yang sedang disiapkan. Tipe API di [frontend/src/api/types.ts](frontend/src/api/types.ts) mengikuti skema di [backend/app/schemas.py](backend/app/schemas.py).
+- `GET /api/health` tersedia untuk mengecek status aplikasi, keterjangkauan router, dan waktu respons.
 
-Default aman sudah terisi (`ROUTER_BASE_URL=http://127.0.0.1:20128/v1`,
-`APP_HOST=127.0.0.1`, `APP_PORT=8077`). `ROUTER_API_KEY` opsional dan tidak
-pernah dikirim ke UI atau log.
+## Pengujian
 
-### Backend
-
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8077 --reload
-```
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Buka `http://127.0.0.1:5173`. Vite mem-proxy `/api` ke `http://127.0.0.1:8077`.
-
-### macOS shortcut
-
-`./start.command` menyalakan backend dan frontend sekaligus.
-
-## Kontrak API (ringkas)
-
-| Method | Path | Fungsi |
-|---|---|---|
-| GET | `/api/health` | status app, reachability 9router, router ping, versi |
-| GET | `/api/models?refresh=false` | katalog model ternormalisasi |
-| POST | `/api/runs` | mulai benchmark async, `202` + `run_id` |
-| GET | `/api/runs` | histori ringkas |
-| GET | `/api/runs/{run_id}` | status, konfigurasi, progres, agregat |
-| GET | `/api/runs/{run_id}/results` | hasil mentah (pagination/filter/sort) |
-| GET | `/api/runs/{run_id}/events` | SSE progres live |
-| POST | `/api/runs/{run_id}/cancel` | pembatalan idempoten |
-| DELETE | `/api/runs/{run_id}` | hapus artefak run |
-| GET | `/api/runs/{run_id}/export?format=jsonl\|csv` | ekspor hasil |
-
-Sumber tunggal tipe bersama ada di `frontend/src/api/types.ts`; mirror Pydantic
-ada di `backend/app/schemas.py`. Perubahan kontrak harus menyentuh keduanya.
-
-## Keamanan
-
-- Base URL default hanya menerima loopback; akses remote harus diaktifkan
-  eksplisit lewat env.
-- `ROUTER_API_KEY` tidak pernah dikirim ke UI atau log.
-- Body error disanitasi (redaksi Bearer/API key/secret, panjang dibatasi).
-- Export CSV dilindungi dari formula injection.
-- Path run divalidasi sebagai UUID sebelum menyentuh filesystem.
-
-## Lisensi
-
-Belum ditentukan.
+Dari `backend/` dengan virtual environment aktif, jalankan `python -m pip install -r requirements-dev.txt` lalu `python -m pytest`. Dari `frontend/`, jalankan `npm test` untuk tes unit dan `npm run build` untuk cek tipe serta membuat build produksi.
 
 ## Tampilan
 
 ![Tampilan ModelBench 1](screenshots/tampilan-1.webp)
+
+## Lisensi
+
+Kode sumber proyek ini memakai [lisensi MIT](LICENSE).
